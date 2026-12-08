@@ -207,6 +207,12 @@ const INITIALS = [
 const FINALS = [
 ["a","啊","ā","como en español"],["o","喔","ō","parecido a uo"],["e","鹅","é","entre e y o, desde la garganta"],["i","衣","yī","como en español"],["u","五","wǔ","como en español"],["ü","鱼","yú","pon boca de u y di i"],
 ["ai","爱","ài","como en 'hay'"],["ei","杯","bēi","como en 'ley'"],["ao","猫","māo","como en 'cacao'"],["ou","狗","gǒu","o + u"],["an","山","shān","como en 'pan'"],["en","门","mén","e apagada + n"],["ang","糖","táng","an nasal, como en 'ganga'"],["eng","灯","dēng","e apagada + ng"],["ong","龙","lóng","suena casi ung"],["er","二","èr","como 'ar' en inglés"]];
+const FINALS2 = [
+["ia","家","jiā","como en 'hacia'"],["ie","姐","jiě","como en 'pie'"],["iao","小","xiǎo","como en 'miau', acabando en o"],["iu","六","liù","suena i-ou"],
+["ian","天","tiān","suena casi 'ien'"],["in","心","xīn","como en 'fin'"],["iang","想","xiǎng","i + ang nasal"],["ing","星","xīng","como 'sing' en inglés"],["iong","熊","xióng","suena casi 'iung'"],
+["ua","花","huā","como en 'agua'"],["uo","我","wǒ","como en 'cuota'"],["uai","快","kuài","como en 'guay'"],["ui","水","shuǐ","como en 'buey'"],
+["uan","关","guān","como en 'Juan'"],["un","春","chūn","suena casi 'uen'"],["uang","黄","huáng","ua + ng nasal"],["ueng","翁","wēng","u + eng; solo se usa como weng"],
+["üe","月","yuè","boca de u y di 'ie'"],["üan","元","yuán","boca de u y di 'ien'"],["ün","云","yún","boca de u y di 'in'"]];
 // Sílabas para entrenar el oído: los cuatro tonos
 const TONESETS = [
 ["妈","麻","马","骂","ma"],["八","拔","把","爸","ba"],["衣","姨","椅","亿","yi"],["屋","无","五","雾","wu"],["诗","十","使","是","shi"],["汤","糖","躺","烫","tang"],["猪","竹","主","住","zhu"],["通","同","桶","痛","tong"]];
@@ -299,7 +305,13 @@ function on(sel,fn){document.querySelectorAll(sel).forEach((el,i)=>el.onclick=e=
 const top_=(title,back)=>`<header class="bar"><button class="back" aria-label="Volver">‹</button><h2>${title}</h2><span class="mini">${me?P().av+" "+P().xp+" ⭐":""}</span></header>`;
 const backTo=fn=>on(".back",()=>fn());
 
-function start(){me=null;const cards=Object.keys(PLAYERS).map(id=>{const p=DB.p[id],r=rankOf(p.xp).cur;return `<button class="who ${id}" data-id="${id}"><span class="av">${p.av}</span><b>${PLAYERS[id].name}</b><small>${r[2]} ${r[1]}</small><small>⭐ ${p.xp} · 🔥 ${streakNow(p)}</small></button>`}).join("");
+function chooseOwner(){me=null;
+ show(`<div class="hero"><div class="panda">🐼</div><h1>Viaje por China</h1><p>¿Quién va a usar este móvil?</p></div>
+ <div class="whos">${Object.keys(PLAYERS).map(id=>`<button class="who ${id}" data-o="${id}"><span class="av">${DB.p[id].av}</span><b>${PLAYERS[id].name}</b><small>Aprendo por mi cuenta</small></button>`).join("")}</div>
+ <button class="big-btn gold" data-o="both">👫 Lo usamos los dos</button><p class="help">Cada uno tiene siempre su propio progreso. Se puede cambiar en Ajustes.</p>`);
+ on("[data-o]",b=>{DB.set.owner=b.dataset.o;save();start()})}
+function start(){const owner=DB.set.owner;if(!owner)return chooseOwner();if(owner!=="both"){me=owner;touchDay();return home()}
+ me=null;const cards=Object.keys(PLAYERS).map(id=>{const p=DB.p[id],r=rankOf(p.xp).cur;return `<button class="who ${id}" data-id="${id}"><span class="av">${p.av}</span><b>${PLAYERS[id].name}</b><small>${r[2]} ${r[1]}</small><small>⭐ ${p.xp} · 🔥 ${streakNow(p)}</small></button>`}).join("");
  show(`<div class="hero"><div class="lanterns"><span>🏮</span><span>🏮</span></div><div class="panda">🐼</div><h1>Viaje por China</h1><p class="zh">你好! <button class="say" data-say="你好">🔊</button></p><p>¿Quién viaja hoy?</p></div><div class="whos">${cards}</div>
  <div class="duelbar">Duelos ganados: <b>Eva ${DB.duels.eva}</b> · <b>Álvaro ${DB.duels.alvaro}</b></div>
  <button class="big-btn gold" id="duel">⚔️ Duelo Eva contra Álvaro</button><button class="link" id="cfg">⚙️ Ajustes y copia de seguridad</button>`);
@@ -329,12 +341,14 @@ function home(){touchDay();checkMedals();const p=P(),r=rankOf(p.xp),pct=Math.min
   <button id="pass" class="tile purple">🛂<b>Pasaporte</b><small>premios</small></button>
  </div>
  <h3 class="maptitle">🗺️ Tu viaje</h3><div class="map">${map}</div>`);
- backTo(start);
+ if(DB.set.owner==="both")backTo(start);else{const b=$(".back");b.textContent="⚙️";b.setAttribute("aria-label","Ajustes");b.style.fontSize="20px";backTo(settings)}
  on(".stop",b=>{const i=+b.dataset.i;if(!unlocked(i))return toast(`🔒 Consigue 1 estrella en ${UNITS[i-1].city} para abrirla`);unitMenu(UNITS[i])});
  on("#stuck",stuckScreen);
  on("#rev",()=>{const d=dueList();if(!d.length)return toast("✅ Nada pendiente de repasar hoy");quiz(shuffle(d).slice(0,12),{title:"Repaso",back:home})});
  on("#race",race);on("#pass",passport)}
 
+function pickWords(ws,n){const rank=w=>{const s=P().words[w.k];return !s?1:s.stuck?0:!s.ok?1:2+s.box};return shuffle(shuffle(ws).sort((a,b)=>rank(a)-rank(b)).slice(0,n))}
+function playUnit(u){quiz(pickWords(unitWords(u.id),10),{unit:u.type==="pron"&&hasAudio()?null:u,title:u.title,back:()=>unitMenu(u),again:()=>playUnit(u)})}
 function unitMenu(u){const ws=unitWords(u.id),s=unitStars(u.id);const acts=[];
  acts.push(["learn","📖","Aprender",u.type==="pron"?"Tonos y sonidos":"Mira, escucha y repite"]);
  if(u.type==="pron"){acts.push(["tones","👂","Caza el tono","Gana las estrellas aquí"],["quiz","🎯","Jugar","Los cinco 'ma'"])}
@@ -346,13 +360,14 @@ function unitMenu(u){const ws=unitWords(u.id),s=unitStars(u.id);const acts=[];
  ${acts.map(a=>`<button class="act" data-a="${a[0]}"><span>${a[1]}</span><span><b>${a[2]}</b><small>${a[3]}</small></span></button>`).join("")}`);
  backTo(home);
  const back=()=>unitMenu(u);
- on(".act",b=>({learn:()=>u.type==="pron"?pronScreen(u):cards(u,0),quiz:()=>quiz(shuffle(ws).slice(0,10),{unit:u.type==="pron"&&hasAudio()?null:u,title:u.title,back}),tones:()=>toneGame(u),pairs:()=>pairs(u),write:()=>writeMenu(u),build:()=>build(u),numbers:()=>numbers(u)})[b.dataset.a]())}
+ on(".act",b=>({learn:()=>u.type==="pron"?pronScreen(u):cards(u,0),quiz:()=>playUnit(u),tones:()=>toneGame(u),pairs:()=>pairs(u),write:()=>writeMenu(u),build:()=>build(u),numbers:()=>numbers(u)})[b.dataset.a]())}
 
 /* ---------- aprender ---------- */
 // El micrófono no está disponible dentro de un marco (vista previa)
-const CAN_REC=window.self===window.top&&!!(navigator.mediaDevices&&window.MediaRecorder);
+const FRAMED=window.self!==window.top;
+const CAN_REC=!FRAMED&&!!(navigator.mediaDevices&&window.MediaRecorder);
 function cards(u,i){const ws=unitWords(u.id),total=ws.length+u.s.length;
- if(i>=total){show(`${top_("¡Visto!")}<div class="center"><div class="panda">🐼</div><h2>¡Ya las has visto todas!</h2><p>Ahora toca jugar para ganar estrellas.</p><button class="big-btn" id="go">🎯 Jugar</button></div>`);backTo(()=>unitMenu(u));return on("#go",()=>quiz(shuffle(ws).slice(0,10),{unit:u,title:u.title,back:()=>unitMenu(u)}))}
+ if(i>=total){show(`${top_("¡Visto!")}<div class="center"><div class="panda">🐼</div><h2>¡Ya las has visto todas!</h2><p>Ahora toca jugar para ganar estrellas.</p><button class="big-btn" id="go">🎯 Jugar</button></div>`);backTo(()=>unitMenu(u));return on("#go",()=>playUnit(u))}
  const isS=i>=ws.length,w=isS?null:ws[i],s=isS?u.s[i-ws.length]:null,h=isS?s[0].join(""):w.h;
  show(`${top_(`${i+1} / ${total}`)}<div class="prog"><i style="width:${(i+1)/total*100}%"></i></div>
  <div class="flash">${isS?`<span class="tag">Frase</span>`:icon(w,true)}<div class="hz ${h.length>4?"long":""}">${h}</div><div class="pin">${py(isS?s[1]:w.p)}</div><div class="es">${esc(isS?s[2]:w.es)}</div>
@@ -360,7 +375,7 @@ function cards(u,i){const ws=unitWords(u.id),total=ws.length+u.s.length;
  <div class="row"><button class="big-btn ghost" id="prev" ${i?"":"disabled"}>‹ Anterior</button><button class="big-btn" id="next">Siguiente ›</button></div>`);
  backTo(()=>unitMenu(u));speak(h);
  on("#n",()=>speak(h));on("#sl",()=>speak(h,0.45));if(CAN_REC)on("#rec",b=>record(b,h));
- on("#prev",()=>cards(u,i-1));on("#next",()=>{if(!isS)wstat(w.k);addXp(1);cards(u,i+1)})}
+ on("#prev",()=>cards(u,i-1));on("#next",()=>{if(!isS&&!P().words[w.k]){wstat(w.k);addXp(1)}cards(u,i+1)})}
 
 let recorder=null;
 async function record(btn,model){if(recorder&&recorder.state==="recording"){recorder.stop();return}
@@ -376,7 +391,8 @@ function pronScreen(u){const tbl=l=>`<div class="sounds">${l.map(x=>`<button cla
  ${tones.map(t=>`<button class="tonecard say c${t[0]}" data-say="${t[3]}"><svg viewBox="0 0 100 64"><path d="${t[2]}"/></svg><span><b>Tono ${t[0]}: ${t[1]}</b><span class="pin">${t[3]} ${py(t[4])}</span><small>${t[5]}</small></span></button>`).join("")}
  <button class="tonecard say" data-say="吗"><svg viewBox="0 0 100 64"><circle cx="50" cy="32" r="7"/></svg><span><b>Tono neutro: corto y suave</b><span class="pin">吗 ${py("ma")}</span><small>Sin marca encima</small></span></button>
  <div class="card"><b>Trucos de pronunciación</b><p>• Dos terceros tonos seguidos: el primero suena como segundo (<span class="say" data-say="你好">你好 🔊</span>).<br>• 不 (bù) pasa a bú delante de un cuarto tono (<span class="say" data-say="不是">不是 🔊</span>).<br>• 一 (yī) pasa a yí delante de cuarto tono y a yì delante de los demás.</p></div>
- <h3>Iniciales (consonantes)</h3>${tbl(INITIALS)}<h3>Finales (vocales)</h3>${tbl(FINALS)}
+ <h3>Iniciales (consonantes)</h3>${tbl(INITIALS)}<h3>Finales (vocales)</h3>${tbl(FINALS)}<h3>Finales combinadas</h3>${tbl(FINALS2)}
+ <div class="card"><b>Reglas de escritura</b><p>• Después de j, q, x e y, la u se lee como ü.<br>• Sin consonante delante, i se escribe y, y u se escribe w: ia → ya, uo → wo.<br>• iou, uei y uen se abrevian: iu, ui, un.</p></div>
  <button class="big-btn" id="go">👂 Entrenar el oído</button>`);
  backTo(()=>unitMenu(u));on("#go",()=>toneGame(u))}
 
@@ -420,7 +436,7 @@ function renderQ(q,head,done){show(`${head}<div class="question"><p class="ask">
 
 function quiz(list,o){const queue=list.slice(),retried=new Set();let i=0,ok=0,combo=0;
  const total=queue.length;
- function step(){if(i>=queue.length)return finish({ok,total,unit:o.unit,back:o.back,again:()=>quiz(shuffle(list),o)});
+ function step(){if(i>=queue.length)return finish({ok,total,unit:o.unit,back:o.back,again:o.again||(()=>quiz(shuffle(list),o))});
   const w=queue[i],isRetry=i>=total,q=makeQ(w);
   renderQ(q,`${top_(o.title)}<div class="prog"><i style="width:${i/queue.length*100}%"></i></div><div class="combo">${isRetry?"🔁 Segunda oportunidad":combo>1?`🔥 ${combo} seguidas`:"&nbsp;"}</div>`,good=>{
    mark(w.k,good);
@@ -564,18 +580,38 @@ function duel(pool){let list=shuffle(pool);while(list.length<16)list=list.concat
  handoff()}
 
 /* ---------- ajustes ---------- */
+const pack=id=>JSON.stringify({app:"viaje-china",player:id,date:today(),data:DB.p[id]});
+// Devuelve {jugador: datos} desde una copia individual o desde una copia antigua de los dos
+function unpack(text){try{const s=JSON.parse(text);const src=s.app==="viaje-china"?{[s.player]:s.data}:s.p;const out={};
+ for(const id in PLAYERS){const d=src&&src[id];if(!d||typeof d.xp!=="number")continue;
+  const p=Object.assign(newPlayer(PLAYERS[id].av),d);if(!AVATARS.includes(p.av))p.av=PLAYERS[id].av;p.stickers=(p.stickers||[]).filter(x=>STICKERS.includes(x));out[id]=p}
+ return Object.keys(out).length?out:null}catch(e){return null}}
+function download(id){const l=document.createElement("a");l.href=URL.createObjectURL(new Blob([pack(id)],{type:"text/plain"}));l.download=`progreso-${id}-${today()}.txt`;document.body.appendChild(l);l.click();l.remove()}
 function settings(){findVoice();
+ const ids=DB.set.owner==="both"?Object.keys(PLAYERS):[DB.set.owner];
  const sw=(k,t,d)=>`<button class="act tog" data-k="${k}"><span>${DB.set[k]?"✅":"⬜"}</span><span><b>${t}</b><small>${d}</small></span></button>`;
  show(`${top_("Ajustes")}
+ <div class="card"><b>¿Quién usa este móvil?</b><div class="row">${[["eva","Eva"],["alvaro","Álvaro"],["both","Los dos"]].map(o=>`<button class="lv ${DB.set.owner===o[0]?"on":""}" data-o="${o[0]}">${o[1]}</button>`).join("")}</div><small>El duelo aparece al elegir "Los dos".</small></div>
  <div class="card"><b>Voz en chino</b><p>${voice?`✅ Voz encontrada: ${esc(voice.name)}`:"⚠️ No detecto ninguna voz china. Pulsa Probar. Si no suena: en Android, Ajustes → Texto a voz → Servicios de voz de Google → Instalar datos de voz → Chino (China). En iPhone, Ajustes → Accesibilidad → Contenido leído → Voces → Chino."}</p><button class="big-btn say" data-say="你好，我们学习汉语">🔊 Probar</button></div>
  ${sw("slow","Voz más despacio","Para empezar")}${sw("sound","Efectos de sonido","Aciertos y fallos")}${sw("free","Abrir todas las paradas","Sin tener que ganar estrellas")}
- <div class="card"><b>Copia de seguridad</b><p>El progreso se guarda en este móvil. Para pasarlo a otro, copia el texto y pégalo allí.</p><textarea id="bk" rows="3" placeholder="Pega aquí una copia para recuperarla"></textarea><div class="row"><button class="big-btn ghost" id="exp">📤 Copiar</button><button class="big-btn ghost" id="imp">📥 Recuperar</button></div></div>
- <button class="link danger" id="reset">Borrar el progreso de los dos</button><p class="help">Trazos: Hanzi Writer (MIT) y Make Me a Hanzi (Arphic Public License).</p>`);
+ ${ids.map(id=>`<div class="card"><b>${DB.p[id].av} Progreso de ${PLAYERS[id].name}</b><small>⭐ ${DB.p[id].xp} puntos · 📚 ${learned(DB.p[id])} palabras aprendidas</small>
+  <div class="row">${FRAMED?"":`<button class="big-btn ghost file" data-id="${id}">💾 Guardar archivo</button>`}<button class="big-btn ghost copy" data-id="${id}">📋 Copiar</button></div>
+  <button class="link danger reset" data-id="${id}">Borrar el progreso de ${PLAYERS[id].name}</button></div>`).join("")}
+ <div class="card"><b>Recuperar un progreso guardado</b><p>Elige el archivo o pega el texto copiado.</p><input type="file" id="file" accept=".txt,text/plain"><textarea id="bk" rows="3" placeholder="…o pega aquí el texto"></textarea><button class="big-btn ghost" id="imp">📥 Recuperar</button></div>
+ <p class="help">Trazos: Hanzi Writer (MIT) y Make Me a Hanzi (Arphic Public License).</p>`);
  backTo(start);
+ on("[data-o]",b=>{DB.set.owner=b.dataset.o;me=DB.set.owner==="both"?null:DB.set.owner;save();settings()});
  on(".tog",b=>{DB.set[b.dataset.k]=!DB.set[b.dataset.k];save();settings()});
- on("#exp",()=>{const t=$("#bk");t.value=JSON.stringify(DB);t.select();(navigator.clipboard?navigator.clipboard.writeText(t.value):Promise.reject()).then(()=>toast("Copiado ✅"),()=>toast("Mantén pulsado el texto y cópialo"))});
- on("#imp",()=>{try{const s=JSON.parse($("#bk").value);if(!s.p)throw 0;merge(s);save();toast("Progreso recuperado ✅");start()}catch(e){toast("Ese texto no es una copia válida")}});
- let armed=false;on("#reset",b=>{if(!armed){armed=true;b.textContent="Pulsa otra vez para borrar TODO";return}try{localStorage.removeItem(KEY)}catch(e){}location.reload()})}
+ on(".file",b=>{download(b.dataset.id);toast("Archivo guardado en Descargas ✅")});
+ on(".copy",b=>{const t=$("#bk");t.value=pack(b.dataset.id);t.select();(navigator.clipboard?navigator.clipboard.writeText(t.value):Promise.reject()).then(()=>toast("Copiado ✅"),()=>toast("Mantén pulsado el texto y cópialo"))});
+ let pending="";
+ $("#file").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$("#bk").value=r.result;toast("Archivo leído. Pulsa Recuperar.")};r.readAsText(f)};
+ on("#imp",b=>{const text=$("#bk").value,data=unpack(text);if(!data)return toast("Eso no es una copia válida");
+  const found=Object.keys(data),ok=found.filter(id=>ids.includes(id));
+  if(!ok.length)return toast(`Esa copia es de ${PLAYERS[found[0]].name}. Cámbialo arriba para recuperarla.`);
+  if(pending!==text){pending=text;b.textContent="Pulsa otra vez para sustituir";return toast(ok.map(id=>`${PLAYERS[id].name}: ahora ${DB.p[id].xp} ⭐ → copia ${data[id].xp} ⭐`).join("<br>"))}
+  ok.forEach(id=>DB.p[id]=data[id]);save();toast("Progreso recuperado ✅");settings()});
+ let armed="";on(".reset",b=>{const id=b.dataset.id;if(armed!==id){armed=id;b.textContent="Pulsa otra vez para borrar";return}DB.p[id]=newPlayer(PLAYERS[id].av);save();settings()})}
 
 /* ---------- arranque ---------- */
 document.addEventListener("click",e=>{const s=e.target.closest(".say");if(s&&s.dataset.say)speak(s.dataset.say,+s.dataset.rate||0)});
