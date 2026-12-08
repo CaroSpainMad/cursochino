@@ -690,14 +690,14 @@ function duelSetup(){const started=UNITS.filter(u=>u.type!=="pron");
   duel(pool)})}
 function duel(pool){let list=shuffle(pool);while(list.length<16)list=list.concat(shuffle(pool));list=list.slice(0,16);const ids=shuffle(["eva","alvaro"]),score={eva:0,alvaro:0};let turn=0;const total=list.length,each=total/2;
  function handoff(){if(turn>=total)return end();const id=ids[turn%2];
-  show(`<div class="center pad ${id}"><div class="panda">${DB.p[id].av}</div><h1>Turno de ${PLAYERS[id].name}</h1><p>Eva ${score.eva} · ${score.alvaro} Álvaro</p><button class="big-btn" id="go">¡Estoy listo!</button><button class="link" id="quit">🏠 Menú principal (abandona el duelo)</button></div>`);
-  on("#go",ask);on("#quit",mainMenu)}
+  show(`<header class="bar"><h2></h2><button class="gohome ask2" aria-label="Menú principal">🏠</button></header><div class="center pad ${id}"><div class="panda">${DB.p[id].av}</div><h1>Turno de ${PLAYERS[id].name}</h1><p>Eva ${score.eva} · ${score.alvaro} Álvaro</p><button class="big-btn" id="go">¡Estoy listo!</button></div>`);
+  on("#go",ask)}
  function ask(){const id=ids[turn%2];me=id;const w=list[turn],q=makeQ(w);
   renderQ(q,`<header class="bar"><h2>${DB.p[id].av} ${PLAYERS[id].name}</h2><span class="mini">${Math.floor(turn/2)+1}/${each}</span><button class="gohome ask2" aria-label="Menú principal">🏠</button></header>`,good=>{
    if(good)score[id]++;mark(w.k,good);if(good)addXp(10);me=null;
    $("#fb").innerHTML=`<div class="fb ${good?"good":"bad"}"><b>${good?"¡Punto!":"Sin punto"}</b><span>${w.h} · ${py(w.p)} · ${esc(w.es)}</span></div><button class="big-btn" id="next">Pasar el móvil ›</button>`;$("#next").onclick=()=>{turn++;handoff()};$("#next").scrollIntoView({block:"nearest",behavior:"smooth"})})}
  function end(){const win=score.eva===score.alvaro?"tie":score.eva>score.alvaro?"eva":"alvaro";DB.duels[win]++;save();
-  show(`<div class="center pad"><div class="panda jump">${win==="tie"?"🤝":DB.p[win].av}</div><h1>${win==="tie"?"¡Empate!":"¡Gana "+PLAYERS[win].name+"!"}</h1><h2>Eva ${score.eva} · ${score.alvaro} Álvaro</h2><button class="big-btn" id="again">⚔️ Revancha</button><button class="big-btn ghost" id="out">🏠 Menú principal</button></div>`);
+  show(`<header class="bar"><h2></h2><button class="gohome" aria-label="Menú principal">🏠</button></header><div class="center pad"><div class="panda jump">${win==="tie"?"🤝":DB.p[win].av}</div><h1>${win==="tie"?"¡Empate!":"¡Gana "+PLAYERS[win].name+"!"}</h1><h2>Eva ${score.eva} · ${score.alvaro} Álvaro</h2><button class="big-btn" id="again">⚔️ Revancha</button><button class="big-btn ghost" id="out">🏠 Menú principal</button></div>`);
   confetti(50);sWin();on("#again",()=>duel(pool));on("#out",mainMenu)}
  handoff()}
 
