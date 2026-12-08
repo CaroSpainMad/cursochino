@@ -106,6 +106,8 @@ textarea{width:100%;border-radius:12px;border:2px solid #e3cdbb;padding:8px}
 @keyframes fall{to{transform:translateY(110vh) rotate(420deg)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.confetti{display:none}}
 .tn{font-size:1.05rem;padding:10px 12px}.tn span{font-size:1.8rem;vertical-align:middle;line-height:1}
+.gohome{width:42px;height:42px;flex:none;border-radius:50%;background:var(--card);box-shadow:var(--shadow);font-size:20px;line-height:1}.back{flex:none}.bar h2{min-width:0}
+.whos.one{grid-template-columns:1fr;max-width:230px;margin:0 auto}
 </style>
 </head>
 <body>
@@ -417,7 +419,7 @@ const STICKERS=["🐼","🏮","🐉","🥟","🍡","🎋","🪁","🧧","🥮","
 let timer=null;
 function show(html,cls){clearInterval(timer);timer=null;const a=$("#app");a.className=cls||"";a.innerHTML=html;window.scrollTo(0,0)}
 function on(sel,fn){document.querySelectorAll(sel).forEach((el,i)=>el.onclick=e=>fn(el,i,e))}
-const top_=(title,back)=>`<header class="bar"><button class="back" aria-label="Volver">‹</button><h2>${title}</h2><span class="mini">${me?P().av+" "+P().xp+" ⭐":""}</span></header>`;
+const top_=(title,back)=>`<header class="bar"><button class="back" aria-label="Volver">‹</button><h2>${title}</h2><span class="mini">${me?P().av+" "+P().xp+" ⭐":""}</span><button class="gohome" aria-label="Menú principal">🏠</button></header>`;
 const backTo=fn=>on(".back",()=>fn());
 
 function chooseOwner(){me=null;
@@ -425,12 +427,13 @@ function chooseOwner(){me=null;
  <div class="whos">${Object.keys(PLAYERS).map(id=>`<button class="who ${id}" data-o="${id}"><span class="av">${DB.p[id].av}</span><b>${PLAYERS[id].name}</b><small>Aprendo por mi cuenta</small></button>`).join("")}</div>
  <button class="big-btn gold" data-o="both">👫 Lo usamos los dos</button><p class="help">Cada uno tiene siempre su propio progreso. Se puede cambiar en Ajustes.</p>`);
  on("[data-o]",b=>{DB.set.owner=b.dataset.o;save();start()})}
-function start(){const owner=DB.set.owner;if(!owner)return chooseOwner();if(owner!=="both"){me=owner;touchDay();return home()}
- me=null;const cards=Object.keys(PLAYERS).map(id=>{const p=DB.p[id],r=rankOf(p.xp).cur;return `<button class="who ${id}" data-id="${id}"><span class="av">${p.av}</span><b>${PLAYERS[id].name}</b><small>${r[2]} ${r[1]}</small><small>⭐ ${p.xp} · 🔥 ${streakNow(p)}</small></button>`}).join("");
- show(`<div class="hero"><div class="lanterns"><span>🏮</span><span>🏮</span></div><div class="panda">🐼</div><h1>Viaje por China</h1><p class="zh">你好! <button class="say" data-say="你好">🔊</button></p><p>¿Quién viaja hoy?</p></div><div class="whos">${cards}</div>
- <div class="duelbar">Duelos ganados: <b>Eva ${DB.duels.eva}</b> · <b>Álvaro ${DB.duels.alvaro}</b></div>
- <button class="big-btn gold" id="duel">⚔️ Duelo Eva contra Álvaro</button><button class="link" id="cfg">⚙️ Ajustes y copia de seguridad</button>`);
- on(".who",b=>{me=b.dataset.id;touchDay();home()});on("#duel",duelSetup);on("#cfg",settings)}
+function start(){const owner=DB.set.owner;if(!owner)return chooseOwner();if(owner!=="both"){me=owner;touchDay();return home()}mainMenu()}
+function mainMenu(){const owner=DB.set.owner;if(!owner)return chooseOwner();me=null;const solo=owner!=="both";
+ const cards=(solo?[owner]:Object.keys(PLAYERS)).map(id=>{const p=DB.p[id],r=rankOf(p.xp).cur;return `<button class="who ${id}" data-id="${id}"><span class="av">${p.av}</span><b>${PLAYERS[id].name}</b><small>${r[2]} ${r[1]}</small><small>⭐ ${p.xp} · 🔥 ${streakNow(p)}</small></button>`}).join("");
+ show(`<div class="hero"><div class="lanterns"><span>🏮</span><span>🏮</span></div><div class="panda">🐼</div><h1>Viaje por China</h1><p class="zh">你好! <button class="say" data-say="你好">🔊</button></p><p>${solo?"Toca para seguir tu viaje":"¿Quién viaja hoy?"}</p></div><div class="whos ${solo?"one":""}">${cards}</div>
+ ${solo?`<button class="big-btn gold" id="who">👫 Cambiar quién juega</button>`:`<div class="duelbar">Duelos ganados: <b>Eva ${DB.duels.eva}</b> · <b>Álvaro ${DB.duels.alvaro}</b></div>
+ <button class="big-btn gold" id="duel">⚔️ Duelo Eva contra Álvaro</button>`}<button class="link" id="cfg">⚙️ Ajustes y copia de seguridad</button>`);
+ on(".who",b=>{me=b.dataset.id;touchDay();home()});on("#duel",duelSetup);on("#who",chooseOwner);on("#cfg",settings)}
 
 const unitStars=id=>(P().units[id]||{}).stars||0;
 const unlocked=i=>DB.set.free||i<2||unitStars(UNITS[i-1].id)>0||unitStars(UNITS[i].id)>0;
@@ -458,7 +461,7 @@ function home(){touchDay();checkMedals();const p=P(),r=rankOf(p.xp),pct=Math.min
  <button class="act" id="gram"><span>📐</span><span><b>Trucos de gramática</b><small>${Object.keys(p.gram).length} de ${GRAMMAR.length} superados</small></span></button>
  <button class="big-btn" id="cont">▶️ Continuar: ${UNITS[nx].city}</button>
  <h3 class="maptitle">🗺️ Tu viaje</h3><div class="map">${map}</div>`);
- if(DB.set.owner==="both")backTo(start);else{const b=$(".back");b.textContent="⚙️";b.setAttribute("aria-label","Ajustes");b.style.fontSize="20px";backTo(settings)}
+ const gear=$(".back");gear.textContent="⚙️";gear.setAttribute("aria-label","Ajustes");gear.style.fontSize="20px";backTo(settings);
  on(".stop",b=>{const i=+b.dataset.i;if(!unlocked(i))return toast(`🔒 Consigue 1 estrella en ${UNITS[i-1].city} para abrirla`);unitMenu(UNITS[i])});
  on("#stuck",stuckScreen);
  on("#rev",()=>{const d=dueList();if(!d.length)return toast("✅ Nada pendiente de repasar hoy");quiz(shuffle(d).slice(0,12),{title:"Repaso",back:home})});
@@ -681,21 +684,21 @@ function passport(){const p=P();
 /* ---------- duelo ---------- */
 function duelSetup(){const started=UNITS.filter(u=>u.type!=="pron");
  show(`${top_("Duelo")}<p class="help">Un solo móvil: os lo vais pasando. 8 preguntas cada uno, del mismo tema. Elige.</p><button class="act" data-u="all"><span>🎲</span><span><b>Mezcla de lo visto</b><small>Palabras que ya conocéis</small></span></button>${started.map(u=>`<button class="act" data-u="${u.id}"><span>${u.mark}</span><span><b>${u.title}</b></span></button>`).join("")}`);
- backTo(start);
+ backTo(mainMenu);
  on(".act",b=>{const id=b.dataset.u;let pool;
   if(id==="all"){pool=WORDS.filter(w=>Object.values(DB.p).every(p=>p.words[w.k]));if(pool.length<8)pool=unitWords("saludos").concat(unitWords("num1"))}else pool=unitWords(id);
   duel(pool)})}
 function duel(pool){let list=shuffle(pool);while(list.length<16)list=list.concat(shuffle(pool));list=list.slice(0,16);const ids=shuffle(["eva","alvaro"]),score={eva:0,alvaro:0};let turn=0;const total=list.length,each=total/2;
  function handoff(){if(turn>=total)return end();const id=ids[turn%2];
-  show(`<div class="center pad ${id}"><div class="panda">${DB.p[id].av}</div><h1>Turno de ${PLAYERS[id].name}</h1><p>Eva ${score.eva} · ${score.alvaro} Álvaro</p><button class="big-btn" id="go">¡Estoy listo!</button><button class="link" id="quit">Abandonar</button></div>`);
-  on("#go",ask);on("#quit",()=>{me=null;start()})}
+  show(`<div class="center pad ${id}"><div class="panda">${DB.p[id].av}</div><h1>Turno de ${PLAYERS[id].name}</h1><p>Eva ${score.eva} · ${score.alvaro} Álvaro</p><button class="big-btn" id="go">¡Estoy listo!</button><button class="link" id="quit">🏠 Menú principal (abandona el duelo)</button></div>`);
+  on("#go",ask);on("#quit",mainMenu)}
  function ask(){const id=ids[turn%2];me=id;const w=list[turn],q=makeQ(w);
-  renderQ(q,`<header class="bar"><span></span><h2>${DB.p[id].av} ${PLAYERS[id].name}</h2><span class="mini">${Math.floor(turn/2)+1}/${each}</span></header>`,good=>{
+  renderQ(q,`<header class="bar"><h2>${DB.p[id].av} ${PLAYERS[id].name}</h2><span class="mini">${Math.floor(turn/2)+1}/${each}</span><button class="gohome ask2" aria-label="Menú principal">🏠</button></header>`,good=>{
    if(good)score[id]++;mark(w.k,good);if(good)addXp(10);me=null;
    $("#fb").innerHTML=`<div class="fb ${good?"good":"bad"}"><b>${good?"¡Punto!":"Sin punto"}</b><span>${w.h} · ${py(w.p)} · ${esc(w.es)}</span></div><button class="big-btn" id="next">Pasar el móvil ›</button>`;$("#next").onclick=()=>{turn++;handoff()};$("#next").scrollIntoView({block:"nearest",behavior:"smooth"})})}
  function end(){const win=score.eva===score.alvaro?"tie":score.eva>score.alvaro?"eva":"alvaro";DB.duels[win]++;save();
-  show(`<div class="center pad"><div class="panda jump">${win==="tie"?"🤝":DB.p[win].av}</div><h1>${win==="tie"?"¡Empate!":"¡Gana "+PLAYERS[win].name+"!"}</h1><h2>Eva ${score.eva} · ${score.alvaro} Álvaro</h2><button class="big-btn" id="again">⚔️ Revancha</button><button class="big-btn ghost" id="out">Salir</button></div>`);
-  confetti(50);sWin();on("#again",()=>duel(pool));on("#out",start)}
+  show(`<div class="center pad"><div class="panda jump">${win==="tie"?"🤝":DB.p[win].av}</div><h1>${win==="tie"?"¡Empate!":"¡Gana "+PLAYERS[win].name+"!"}</h1><h2>Eva ${score.eva} · ${score.alvaro} Álvaro</h2><button class="big-btn" id="again">⚔️ Revancha</button><button class="big-btn ghost" id="out">🏠 Menú principal</button></div>`);
+  confetti(50);sWin();on("#again",()=>duel(pool));on("#out",mainMenu)}
  handoff()}
 
 /* ---------- parejas de tonos ---------- */
@@ -779,8 +782,8 @@ function settings(){findVoice();
   <button class="link danger reset" data-id="${id}">Borrar el progreso de ${PLAYERS[id].name}</button></div>`).join("")}
  <div class="card"><b>Recuperar un progreso guardado</b><p>Elige el archivo o pega el texto copiado.</p><input type="file" id="file" accept=".txt,text/plain"><textarea id="bk" rows="3" placeholder="…o pega aquí el texto"></textarea><button class="big-btn ghost" id="imp">📥 Recuperar</button></div>
  <p class="help">Trazos: Hanzi Writer (MIT) y Make Me a Hanzi (Arphic Public License).</p>`);
- backTo(start);
- on("[data-o]",b=>{DB.set.owner=b.dataset.o;me=DB.set.owner==="both"?null:DB.set.owner;save();settings()});
+ backTo(()=>me?home():mainMenu());
+ on("[data-o]",b=>{DB.set.owner=b.dataset.o;if(me&&DB.set.owner!=="both")me=DB.set.owner;save();settings()});
  on(".tog",b=>{DB.set[b.dataset.k]=!DB.set[b.dataset.k];save();settings()});
  on(".file",b=>{download(b.dataset.id);toast("Archivo guardado en Descargas ✅")});
  on(".copy",b=>{const t=$("#bk");t.value=pack(b.dataset.id);t.select();(navigator.clipboard?navigator.clipboard.writeText(t.value):Promise.reject()).then(()=>toast("Copiado ✅"),()=>toast("Mantén pulsado el texto y cópialo"))});
@@ -795,6 +798,9 @@ function settings(){findVoice();
 
 /* ---------- arranque ---------- */
 document.addEventListener("click",e=>{const s=e.target.closest(".say");if(s&&s.dataset.say)speak(s.dataset.say,+s.dataset.rate||0)});
+document.addEventListener("click",e=>{const h=e.target.closest(".gohome");if(!h)return;
+ if(h.classList.contains("ask2")&&!h.dataset.armed){h.dataset.armed="1";return toast("Pulsa 🏠 otra vez para abandonar el duelo")}
+ if(canTTS)speechSynthesis.cancel();mainMenu()});
 load();start();
 if("serviceWorker" in navigator&&location.protocol==="https:"&&document.querySelector('link[rel="manifest"]'))navigator.serviceWorker.register("sw.js").catch(()=>{});
 
